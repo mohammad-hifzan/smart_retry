@@ -1,43 +1,82 @@
 # SmartRetry
 
-TODO: Delete this and the text below, and describe your gem
+SmartRetry provides **robust retry and circuit breaker patterns** for Ruby and Rails applications. It helps your services recover from transient failures, avoid cascading outages, and gracefully handle sustained outages.
 
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/smart_retry`. To experiment with that code, run `bin/console` for an interactive prompt.
+---
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
+```ruby
+gem "smart_retry"
 
-Install the gem and add to the application's Gemfile by executing:
+base_delay = 2s, backoff = exponential
 
-```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
+:full jitter → delay randomly chosen from 0..current_delay
+:equal jitter → delay randomly in the second half of the current_delay
 
-If bundler is not being used to manage dependencies, install the gem by executing:
 
-```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
+circuit_breaker.call do
+  retry_policy.call do
+    service.call
+  end
+end
 
-## Usage
 
-TODO: Write usage instructions here
+timeout_policy = SmartRetry::TimeoutPolicy.new(timeout: 5) # seconds
 
-## Development
+circuit_breaker = SmartRetry::CircuitBreaker.new(
+  failure_threshold: 3,
+  cooldown: 10,
+  half_open_requests: 1,
+  retry_policy: retry_policy,
+  timeout_policy: timeout_policy
+)
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+retry_policy = SmartRetry::RetryPolicy.new(max_attempts: 3, sleep_fn: ->(_) {})
+circuit_breaker = SmartRetry::CircuitBreaker.new(clock: -> { simulated_time })
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+require "smart_retry"
 
-## Contributing
+retry_policy = SmartRetry::RetryPolicy.new(
+  max_attempts: 3,
+  base_delay: 0.5,
+  jitter: :full
+)
 
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/smart_retry. This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [code of conduct](https://github.com/[USERNAME]/smart_retry/blob/master/CODE_OF_CONDUCT.md).
+circuit_breaker = SmartRetry::CircuitBreaker.new(
+  failure_threshold: 2,
+  cooldown: 10,
+  half_open_requests: 1,
+  retry_policy: retry_policy
+)
 
-## License
+service = -> {
+  # simulate service call
+  raise "down" if rand < 0.5
+  "ok"
+}
 
-The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+result = circuit_breaker.call do
+  retry_policy.call { service.call }
+end
 
-## Code of Conduct
+puts result # => "ok"
 
-Everyone interacting in the SmartRetry project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/[USERNAME]/smart_retry/blob/master/CODE_OF_CONDUCT.md).
+retry_policy = SmartRetry::RetryPolicy.new(max_attempts: 3, sleep_fn: ->(_) {})
+circuit_breaker = SmartRetry::CircuitBreaker.new(clock: -> { simulated_time })
+
+┌───────────────────────────┐
+│       CircuitBreaker      │   ← protects the system
+│   ┌───────────────────┐  │
+│   │    RetryPolicy     │  │   ← retries transient failures
+│   │   ┌───────────┐   │  │
+│   │   │  Service  │   │  │
+│   │   └───────────┘   │  │
+│   └───────────────────┘  │
+└───────────────────────────┘
+
+---
+
+## 8. Simulating a Production Outage
+
+You can test SmartRetry behavior under a **sustained outage** scenario, including retries, circuit breaker transitions, and recovery.
