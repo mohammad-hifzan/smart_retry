@@ -13,8 +13,8 @@ RSpec.describe SmartRetry::RetryPolicy do
     end
   end
 
-  def elapsed(fn)
-    fn.elapsed
+  def elapsed(fnc)
+    fnc.elapsed
   end
 
   it 'returns result when block succeeds on first attempt' do
