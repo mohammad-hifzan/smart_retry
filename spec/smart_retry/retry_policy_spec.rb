@@ -41,6 +41,7 @@ RSpec.describe SmartRetry::RetryPolicy do
     result = policy.call do
       attempts += 1
       raise StandardError if attempts < 3
+
       "success"
     end
 
@@ -58,9 +59,9 @@ RSpec.describe SmartRetry::RetryPolicy do
       sleep_fn: sleep_fn
     )
 
-    expect {
+    expect do
       policy.call { raise "boom" }
-    }.to raise_error(RuntimeError)
+    end.to raise_error(RuntimeError)
 
     # one delay before final failure
     expect(elapsed(sleep_fn)).to eq(0.5)
@@ -75,12 +76,12 @@ RSpec.describe SmartRetry::RetryPolicy do
       sleep_fn: sleep_fn
     )
 
-    expect {
+    expect do
       policy.call do
         attempts += 1
         raise ArgumentError
       end
-    }.to raise_error(ArgumentError)
+    end.to raise_error(ArgumentError)
 
     expect(attempts).to eq(1)
     expect(elapsed(sleep_fn)).to eq(0.0)
@@ -96,12 +97,12 @@ RSpec.describe SmartRetry::RetryPolicy do
       sleep_fn: sleep_fn
     )
 
-    expect {
+    expect do
       policy.call do
         attempts += 1
         raise StandardError
       end
-    }.to raise_error(StandardError)
+    end.to raise_error(StandardError)
 
     # delays: 1, 2, 2
     expect(elapsed(sleep_fn)).to eq(5)
@@ -114,9 +115,9 @@ RSpec.describe SmartRetry::RetryPolicy do
       sleep_fn: sleep_fn
     )
 
-    expect {
+    expect do
       policy.call { raise StandardError }
-    }.to raise_error(StandardError)
+    end.to raise_error(StandardError)
 
     # delays: 1 + 2
     expect(elapsed(sleep_fn)).to eq(3)
@@ -131,9 +132,9 @@ RSpec.describe SmartRetry::RetryPolicy do
       sleep_fn: sleep_fn
     )
 
-    expect {
+    expect do
       policy.call { raise StandardError }
-    }.to raise_error(StandardError)
+    end.to raise_error(StandardError)
 
     total = elapsed(sleep_fn)
 
@@ -142,5 +143,4 @@ RSpec.describe SmartRetry::RetryPolicy do
     expect(total).to be >= 0.0
     expect(total).to be <= 3.0
   end
-
 end

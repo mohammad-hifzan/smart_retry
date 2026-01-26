@@ -17,7 +17,7 @@ module SmartRetry
       @cooldown = cooldown
       @half_open_requests = half_open_requests
       @retry_policy = retry_policy
-      @timeout_policy = timeout_policy  
+      @timeout_policy = timeout_policy
       @clock = clock
 
       @state = :closed
@@ -40,15 +40,12 @@ module SmartRetry
       # ---------
       # Phase 2: execute user code (NO LOCK)
       # ---------
-      result = execute(&block)
-
-      result
+      execute(&block)
     end
 
     def open? = @state == :open
     def closed? = @state == :closed
     def half_open? = @state == :half_open
-
 
     private
 
@@ -73,9 +70,8 @@ module SmartRetry
       when :open
         raise CircuitOpenError
       when :half_open
-        if @half_open_attempts >= @half_open_requests
-          raise CircuitOpenError
-        end
+        raise CircuitOpenError if @half_open_attempts >= @half_open_requests
+
         @half_open_attempts += 1
       end
     end
@@ -88,9 +84,9 @@ module SmartRetry
       wrapped = block
       wrapped = wrap_with_timeout(wrapped)
       wrapped = wrap_with_retry(wrapped)
-      
+
       wrapped.call.tap { on_success }
-    rescue => e
+    rescue StandardError => e
       on_failure
       raise e
     end
@@ -122,7 +118,6 @@ module SmartRetry
       end
     end
 
-
     # -------------------------
     # Helpers
     # -------------------------
@@ -143,18 +138,20 @@ module SmartRetry
 
     def cooldown_elapsed?
       return false unless @opened_at
+
       (@clock.call - @opened_at) >= @cooldown
     end
-    
+
     def wrap_with_retry(block)
       return block unless @retry_policy
+
       -> { @retry_policy.call { block.call } }
     end
 
     def wrap_with_timeout(block)
       return block unless @timeout_policy
+
       -> { @timeout_policy.call { block.call } }
     end
-
   end
 end

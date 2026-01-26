@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe "SmartRetry integration" do
   let(:sleep_fn) { ->(_) {} }
 
@@ -24,28 +26,29 @@ RSpec.describe "SmartRetry integration" do
     )
   end
 
-it "retries within a single logical call" do
-  attempts = 0
+  it "retries within a single logical call" do
+    attempts = 0
 
-  expect {
-    circuit_breaker.call do
-      retry_policy.call do
-        attempts += 1
-        raise "boom"
+    expect do
+      circuit_breaker.call do
+        retry_policy.call do
+          attempts += 1
+          raise "boom"
+        end
       end
-    end
-  }.to raise_error(RuntimeError)
+    end.to raise_error(RuntimeError)
 
-  expect(attempts).to eq(3)              # retries happened
-  expect(circuit_breaker.failure_count).to eq(1)  # ONE logical failure
-end
-
+    expect(attempts).to eq(3) # retries happened
+    expect(circuit_breaker.failure_count).to eq(1) # ONE logical failure
+  end
 
   it "opens circuit after repeated failed calls" do
     2.times do
       retry_policy.call do
         circuit_breaker.call { raise "boom" }
-      end rescue nil
+      end
+    rescue StandardError
+      nil
     end
 
     expect(circuit_breaker.state).to eq(:open)
@@ -55,21 +58,25 @@ end
     2.times do
       retry_policy.call do
         circuit_breaker.call { raise "boom" }
-      end rescue nil
+      end
+    rescue StandardError
+      nil
     end
 
-    expect {
+    expect do
       retry_policy.call do
         circuit_breaker.call { "nope" }
       end
-    }.to raise_error(SmartRetry::CircuitOpenError)
+    end.to raise_error(SmartRetry::CircuitOpenError)
   end
 
   it "allows recovery after cooldown" do
     2.times do
       retry_policy.call do
         circuit_breaker.call { raise "boom" }
-      end rescue nil
+      end
+    rescue StandardError
+      nil
     end
 
     @time += 11
@@ -86,19 +93,18 @@ end
     # Use state to track service health rather than call count
     service_down = true
 
-    service = -> {
+    service = lambda {
       raise "service down" if service_down
+
       "ok"
     }
 
     # STEP 1: Trip circuit (2 logical failures)
     2.times do
-      begin
-        circuit_breaker.call do
-          retry_policy.call(&service)
-        end
-      rescue RuntimeError, SmartRetry::CircuitOpenError
+      circuit_breaker.call do
+        retry_policy.call(&service)
       end
+    rescue RuntimeError, SmartRetry::CircuitOpenError
     end
 
     expect(circuit_breaker.state).to eq(:open)

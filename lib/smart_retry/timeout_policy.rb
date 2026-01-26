@@ -10,10 +10,8 @@ module SmartRetry
       @timeout = timeout
     end
 
-    def call
-      Timeout.timeout(@timeout, TimeoutError) do
-        yield
-      end
+    def call(&block)
+      Timeout.timeout(@timeout, TimeoutError, &block)
     end
   end
 end

@@ -26,7 +26,7 @@ module SmartRetry
       begin
         attempts += 1
         yield
-      rescue => e
+      rescue StandardError => e
         raise e unless retryable?(e)
         raise e if attempts >= @max_attempts
 
@@ -58,7 +58,7 @@ module SmartRetry
       delay =
         case @backoff
         when :exponential
-          @base_delay * (2 ** (attempt - 1))
+          @base_delay * (2**(attempt - 1))
         when :linear
           @base_delay * attempt
         else
