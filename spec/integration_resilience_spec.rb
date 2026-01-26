@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "SmartRetry integration" do
+RSpec.describe 'SmartRetry integration' do
   let(:sleep_fn) { ->(_) {} }
 
   before do
@@ -26,14 +26,14 @@ RSpec.describe "SmartRetry integration" do
     )
   end
 
-  it "retries within a single logical call" do
+  it 'retries within a single logical call' do
     attempts = 0
 
     expect do
       circuit_breaker.call do
         retry_policy.call do
           attempts += 1
-          raise "boom"
+          raise 'boom'
         end
       end
     end.to raise_error(RuntimeError)
@@ -42,10 +42,10 @@ RSpec.describe "SmartRetry integration" do
     expect(circuit_breaker.failure_count).to eq(1) # ONE logical failure
   end
 
-  it "opens circuit after repeated failed calls" do
+  it 'opens circuit after repeated failed calls' do
     2.times do
       retry_policy.call do
-        circuit_breaker.call { raise "boom" }
+        circuit_breaker.call { raise 'boom' }
       end
     rescue StandardError
       nil
@@ -54,10 +54,10 @@ RSpec.describe "SmartRetry integration" do
     expect(circuit_breaker.state).to eq(:open)
   end
 
-  it "blocks calls while open" do
+  it 'blocks calls while open' do
     2.times do
       retry_policy.call do
-        circuit_breaker.call { raise "boom" }
+        circuit_breaker.call { raise 'boom' }
       end
     rescue StandardError
       nil
@@ -65,15 +65,15 @@ RSpec.describe "SmartRetry integration" do
 
     expect do
       retry_policy.call do
-        circuit_breaker.call { "nope" }
+        circuit_breaker.call { 'nope' }
       end
     end.to raise_error(SmartRetry::CircuitOpenError)
   end
 
-  it "allows recovery after cooldown" do
+  it 'allows recovery after cooldown' do
     2.times do
       retry_policy.call do
-        circuit_breaker.call { raise "boom" }
+        circuit_breaker.call { raise 'boom' }
       end
     rescue StandardError
       nil
@@ -82,21 +82,21 @@ RSpec.describe "SmartRetry integration" do
     @time += 11
 
     result = retry_policy.call do
-      circuit_breaker.call { "recovered" }
+      circuit_breaker.call { 'recovered' }
     end
 
-    expect(result).to eq("recovered")
+    expect(result).to eq('recovered')
     expect(circuit_breaker.state).to eq(:closed)
   end
 
-  it "handles a sustained outage and recovers correctly" do
+  it 'handles a sustained outage and recovers correctly' do
     # Use state to track service health rather than call count
     service_down = true
 
     service = lambda {
-      raise "service down" if service_down
+      raise 'service down' if service_down
 
-      "ok"
+      'ok'
     }
 
     # STEP 1: Trip circuit (2 logical failures)
@@ -131,7 +131,7 @@ RSpec.describe "SmartRetry integration" do
       retry_policy.call(&service)
     end
 
-    expect(result).to eq("ok")
+    expect(result).to eq('ok')
     expect(circuit_breaker.state).to eq(:closed)
   end
 end

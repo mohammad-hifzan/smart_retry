@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "monitor"
+require 'monitor'
 module SmartRetry
   class CircuitBreaker
     attr_reader :state, :failure_count

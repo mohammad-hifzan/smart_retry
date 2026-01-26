@@ -48,7 +48,7 @@ module SmartRetry
       when :full
         rand(0.0..delay)
       when :equal
-        delay / 2 + rand(0.0..(delay / 2))
+        (delay / 2) + rand(0.0..(delay / 2))
       else
         delay
       end

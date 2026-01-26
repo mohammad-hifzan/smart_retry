@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require "spec_helper"
-require "smart_retry/retry_policy"
+require 'spec_helper'
+require 'smart_retry/retry_policy'
 
 RSpec.describe SmartRetry::RetryPolicy do
   let(:elapsed_time) { 0.0 }
@@ -17,19 +17,19 @@ RSpec.describe SmartRetry::RetryPolicy do
     fn.elapsed
   end
 
-  it "returns result when block succeeds on first attempt" do
+  it 'returns result when block succeeds on first attempt' do
     policy = described_class.new(
       max_attempts: 3,
       sleep_fn: sleep_fn
     )
 
-    result = policy.call { "ok" }
+    result = policy.call { 'ok' }
 
-    expect(result).to eq("ok")
+    expect(result).to eq('ok')
     expect(elapsed(sleep_fn)).to eq(0.0)
   end
 
-  it "retries on retryable error and eventually succeeds" do
+  it 'retries on retryable error and eventually succeeds' do
     attempts = 0
 
     policy = described_class.new(
@@ -42,17 +42,17 @@ RSpec.describe SmartRetry::RetryPolicy do
       attempts += 1
       raise StandardError if attempts < 3
 
-      "success"
+      'success'
     end
 
-    expect(result).to eq("success")
+    expect(result).to eq('success')
     expect(attempts).to eq(3)
 
     # delays: 0.5 + 1.0
     expect(elapsed(sleep_fn)).to eq(1.5)
   end
 
-  it "raises error after max attempts are exhausted" do
+  it 'raises error after max attempts are exhausted' do
     policy = described_class.new(
       max_attempts: 2,
       base_delay: 0.5,
@@ -60,14 +60,14 @@ RSpec.describe SmartRetry::RetryPolicy do
     )
 
     expect do
-      policy.call { raise "boom" }
+      policy.call { raise 'boom' }
     end.to raise_error(RuntimeError)
 
     # one delay before final failure
     expect(elapsed(sleep_fn)).to eq(0.5)
   end
 
-  it "does not retry errors not listed in retry_on" do
+  it 'does not retry errors not listed in retry_on' do
     attempts = 0
 
     policy = described_class.new(
@@ -87,7 +87,7 @@ RSpec.describe SmartRetry::RetryPolicy do
     expect(elapsed(sleep_fn)).to eq(0.0)
   end
 
-  it "caps delay at max_delay" do
+  it 'caps delay at max_delay' do
     attempts = 0
 
     policy = described_class.new(
@@ -108,7 +108,7 @@ RSpec.describe SmartRetry::RetryPolicy do
     expect(elapsed(sleep_fn)).to eq(5)
   end
 
-  it "does not apply jitter by default" do
+  it 'does not apply jitter by default' do
     policy = described_class.new(
       max_attempts: 3,
       base_delay: 1,
@@ -123,7 +123,7 @@ RSpec.describe SmartRetry::RetryPolicy do
     expect(elapsed(sleep_fn)).to eq(3)
   end
 
-  it "applies full jitter within expected bounds" do
+  it 'applies full jitter within expected bounds' do
     policy = described_class.new(
       max_attempts: 3,
       base_delay: 1,

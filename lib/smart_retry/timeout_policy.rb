@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "timeout"
+require 'timeout'
 
 module SmartRetry
   class TimeoutError < StandardError; end

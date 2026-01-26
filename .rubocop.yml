@@ -21,3 +21,9 @@ Metrics/ParameterLists:
 Lint/SuppressedException:
   Exclude:
     - 'spec/**/*'
+    
+Style/ArgumentsForwarding:
+  Enabled: false
+
+Naming/BlockForwarding:
+  Enabled: false

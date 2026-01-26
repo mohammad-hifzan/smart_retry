@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "spec_helper"
+require 'spec_helper'
 
 RSpec.describe SmartRetry::CircuitBreaker do
   let(:time) { Time.now }
@@ -23,51 +23,51 @@ RSpec.describe SmartRetry::CircuitBreaker do
     -> { @current_time }
   end
 
-  it "allows calls when closed" do
-    expect { subject.call { "ok" } }.not_to raise_error
+  it 'allows calls when closed' do
+    expect { subject.call { 'ok' } }.not_to raise_error
   end
 
-  it "opens after failure threshold" do
+  it 'opens after failure threshold' do
     2.times do
       expect do
-        subject.call { raise "boom" }
+        subject.call { raise 'boom' }
       end.to raise_error(RuntimeError)
     end
 
     expect do
-      subject.call { "fail fast" }
+      subject.call { 'fail fast' }
     end.to raise_error(SmartRetry::CircuitOpenError)
   end
 
-  it "moves to half-open after cooldown" do
+  it 'moves to half-open after cooldown' do
     2.times do
-      subject.call { raise "boom" }
+      subject.call { raise 'boom' }
     rescue StandardError
       nil
     end
     @current_time += 11
 
     expect do
-      subject.call { "recovery" }
+      subject.call { 'recovery' }
     end.not_to raise_error
   end
 
-  it "closes after successful half-open call" do
+  it 'closes after successful half-open call' do
     2.times do
-      subject.call { raise "boom" }
+      subject.call { raise 'boom' }
     rescue StandardError
       nil
     end
 
     @current_time += 11
-    subject.call { "ok" }
+    subject.call { 'ok' }
 
     expect(subject.state).to eq(:closed)
   end
 
-  it "reopens if half-open fails" do
+  it 'reopens if half-open fails' do
     2.times do
-      subject.call { raise "boom" }
+      subject.call { raise 'boom' }
     rescue StandardError
       nil
     end
@@ -75,13 +75,13 @@ RSpec.describe SmartRetry::CircuitBreaker do
     @current_time += 11
 
     expect do
-      subject.call { raise "fail again" }
+      subject.call { raise 'fail again' }
     end.to raise_error(RuntimeError)
 
     expect(subject.state).to eq(:open)
   end
 
-  context "with retry policy" do
+  context 'with retry policy' do
     let(:retry_policy) do
       SmartRetry::RetryPolicy.new(
         max_attempts: 3,
@@ -101,22 +101,22 @@ RSpec.describe SmartRetry::CircuitBreaker do
       )
     end
 
-    it "retries failed execution before surfacing error" do
+    it 'retries failed execution before surfacing error' do
       attempts = 0
 
       expect do
         subject.call do
           attempts += 1
-          raise "boom"
+          raise 'boom'
         end
       end.to raise_error(RuntimeError)
 
       expect(attempts).to eq(3)
     end
 
-    it "counts retried failures as a single circuit failure" do
+    it 'counts retried failures as a single circuit failure' do
       begin
-        subject.call { raise "boom" }
+        subject.call { raise 'boom' }
       rescue StandardError
         nil
       end
@@ -125,9 +125,9 @@ RSpec.describe SmartRetry::CircuitBreaker do
       expect(subject.state).to eq(:closed)
     end
 
-    it "opens circuit based on failed calls, not retry attempts" do
+    it 'opens circuit based on failed calls, not retry attempts' do
       2.times do
-        subject.call { raise "boom" }
+        subject.call { raise 'boom' }
       rescue StandardError
         nil
       end
@@ -135,9 +135,9 @@ RSpec.describe SmartRetry::CircuitBreaker do
       expect(subject.state).to eq(:open)
     end
 
-    it "does not retry when circuit is open" do
+    it 'does not retry when circuit is open' do
       2.times do
-        subject.call { raise "boom" }
+        subject.call { raise 'boom' }
       rescue StandardError
         nil
       end
@@ -147,16 +147,16 @@ RSpec.describe SmartRetry::CircuitBreaker do
       expect do
         subject.call do
           attempts += 1
-          "should never execute"
+          'should never execute'
         end
       end.to raise_error(SmartRetry::CircuitOpenError)
 
       expect(attempts).to eq(0)
     end
 
-    it "applies retry policy in half-open state" do
+    it 'applies retry policy in half-open state' do
       2.times do
-        subject.call { raise "boom" }
+        subject.call { raise 'boom' }
       rescue StandardError
         nil
       end
@@ -168,7 +168,7 @@ RSpec.describe SmartRetry::CircuitBreaker do
       expect do
         subject.call do
           attempts += 1
-          raise "fail again"
+          raise 'fail again'
         end
       end.to raise_error(RuntimeError)
 
